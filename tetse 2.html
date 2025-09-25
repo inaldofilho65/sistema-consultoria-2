@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultoria Soluções em Saúde</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" xintegrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- jsPDF & html2canvas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111111;
+            overflow: hidden;
+        }
+
+        .glassmorphic {
+            background: rgba(20, 20, 20, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .dynamic-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(135deg, #3b82f6, #1e3a8a, #312e81, #111111);
+            background-size: 400% 400%;
+            animation: gradientAnimation 25s ease infinite;
+        }
+
+        @keyframes gradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+        .page {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        .page-hidden {
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            position: absolute;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Estilos para o template do PDF */
+        #pdf-template {
+            font-family: 'Times New Roman', Times, serif;
+            color: #000;
+            background: #fff;
+            padding: 2.5cm;
+            width: 21cm; /* Largura A4 */
+            min-height: 29.7cm; /* Altura A4 */
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            z-index: -100;
+            display: flex;
+            flex-direction: column;
+        }
+        #pdf-template h1 {
+            text-align: center;
+            font-weight: bold;
+            font-size: 18pt;
+            text-transform: uppercase;
+            margin-bottom: 2cm;
+        }
+        #pdf-template p {
+            font-size: 12pt;
+            text-align: justify;
+            line-height: 1.5;
+            margin-bottom: 1cm;
+        }
+        #pdf-template .assinatura-section {
+            margin-top: auto;
+            text-align: center;
+            font-size: 12pt;
+        }
+         #pdf-template .emissao-info {
+            font-style: italic;
+            font-size: 10pt;
+            margin-top: 2cm;
+        }
+        #pdf-template .pdf-footer {
+            border-top: 1px solid #ccc;
+            padding-top: 0.5cm;
+            font-size: 10pt;
+            text-align: center;
+            margin-top: 1cm;
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <div class="dynamic-bg"></div>
+
+    <!-- ===== LOGIN SCREEN ===== -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 fade-in">
+        <div class="w-full max-w-md p-8 space-y-8 glassmorphic rounded-2xl shadow-2xl">
+            <div class="text-center">
+                 <i class="fa-solid fa-heart-pulse text-blue-500 text-5xl mb-4"></i>
+                <h1 class="text-3xl font-bold text-white">Consultoria Solucoes em Saude</h1>
+                <p class="text-gray-400 mt-2">Acesso ao sistema</p>
+            </div>
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label for="matricula" class="sr-only">Matricula</label>
+                    <input type="text" id="matricula" placeholder="Matricula" required class="w-full px-4 py-3 bg-gray-900/50 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-300">
+                </div>
+                <div>
+                    <label for="senha" class="sr-only">Senha</label>
+                    <input type="password" id="senha" placeholder="Senha" required class="w-full px-4 py-3 bg-gray-900/50 border border-gray-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-300">
+                </div>
+                <div id="login-error" class="text-red-400 text-sm hidden">Matricula ou senha invalida.</div>
+                <button type="submit" class="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg text-white font-semibold transition duration-300">
+                    Acessar
+                </button>
+            </form>
+            <div class="text-center">
+                <a href="#" class="text-sm text-blue-400 hover:underline">Problemas para acessar?</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MAIN APP ===== -->
+    <div id="main-app" class="hidden h-screen w-screen p-4 md:p-6 lg:p-8">
+        <div class="flex h-full gap-8">
+            <!-- Sidebar -->
+            <aside class="flex-shrink-0 w-64 p-6 glassmorphic rounded-2xl flex flex-col">
+                <div class="flex items-center gap-3 mb-10">
+                    <i class="fa-solid fa-heart-pulse text-blue-500 text-3xl"></i>
+                    <h1 class="font-bold text-xl text-white">Solucoes em Saude</h1>
+                </div>
+                <nav class="flex flex-col gap-3">
+                    <a href="#dashboard" class="nav-link active flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-gray-700/50 hover:text-white rounded-lg transition duration-300">
+                        <i class="fa-solid fa-chart-pie w-6 text-center"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#clientes" class="nav-link flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-gray-700/50 hover:text-white rounded-lg transition duration-300">
+                        <i class="fa-solid fa-users w-6 text-center"></i>
+                        <span>Clientes</span>
+                    </a>
+                    <a href="#faturas" class="nav-link flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-gray-700/50 hover:text-white rounded-lg transition duration-300">
+                        <i class="fa-solid fa-file-invoice-dollar w-6 text-center"></i>
+                        <span>Faturas</span>
+                    </a>
+                    <a href="#documentos" class="nav-link flex items-center gap-4 px-4 py-3 text-gray-300 hover:bg-gray-700/50 hover:text-white rounded-lg transition duration-300">
+                        <i class="fa-solid fa-file-pdf w-6 text-center"></i>
+                        <span>Documentos</span>
+                    </a>
+                </nav>
+                <div class="mt-auto text-center text-gray-500 text-xs">
+                    <button id="logout-button" class="w-full flex items-center justify-center gap-4 px-4 py-3 text-red-400 hover:bg-red-900/50 hover:text-red-300 rounded-lg transition duration-300">
+                        <i class="fa-solid fa-right-from-bracket w-6 text-center"></i>
+                        <span>Sair</span>
+                    </button>
+                    <p class="mt-4">© 2025 Consultoria Solucoes em Saude</p>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main id="main-content" class="flex-1 overflow-y-auto pr-2 relative">
+                
+                <!-- Dashboard Page -->
+                <section id="dashboard" class="page">
+                    <h2 class="text-3xl font-bold text-white mb-8">Dashboard</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Summary Cards -->
+                        <div class="glassmorphic p-6 rounded-2xl flex items-center gap-5">
+                            <div class="bg-green-500/20 text-green-400 p-4 rounded-full"><i class="fa-solid fa-check fa-2x"></i></div>
+                            <div>
+                                <p class="text-gray-400">Faturas Pagas</p>
+                                <h3 id="total-pagas" class="text-3xl font-bold text-white">R$ 0,00</h3>
+                            </div>
+                        </div>
+                        <div class="glassmorphic p-6 rounded-2xl flex items-center gap-5">
+                            <div class="bg-yellow-500/20 text-yellow-400 p-4 rounded-full"><i class="fa-solid fa-hourglass-half fa-2x"></i></div>
+                            <div>
+                                <p class="text-gray-400">Faturas Pendentes</p>
+                                <h3 id="total-pendentes" class="text-3xl font-bold text-white">R$ 0,00</h3>
+                            </div>
+                        </div>
+                        <div class="glassmorphic p-6 rounded-2xl flex items-center gap-5">
+                            <div class="bg-blue-500/20 text-blue-400 p-4 rounded-full"><i class="fa-solid fa-sack-dollar fa-2x"></i></div>
+                            <div>
+                                <p class="text-gray-400">Receita Total</p>
+                                <h3 id="receita-total" class="text-3xl font-bold text-white">R$ 0,00</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-6">
+                        <div class="lg:col-span-2 glassmorphic p-6 rounded-2xl">
+                            <h3 class="text-xl font-semibold text-white mb-4">Status das Faturas</h3>
+                            <div class="h-64 flex items-center justify-center">
+                                <canvas id="faturasChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-3 glassmorphic p-6 rounded-2xl">
+                             <h3 class="text-xl font-semibold text-white mb-4">Proximos Vencimentos</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead class="text-gray-400 text-sm">
+                                        <tr>
+                                            <th class="p-3">Cliente</th>
+                                            <th class="p-3">Valor</th>
+                                            <th class="p-3">Vencimento</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="proximos-vencimentos-table">
+                                        <!-- Rows serão injetadas aqui -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Clientes Page -->
+                <section id="clientes" class="page page-hidden">
+                    <h2 class="text-3xl font-bold text-white mb-8">Gerenciar Clientes</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-1">
+                            <div class="glassmorphic p-6 rounded-2xl">
+                                <h3 class="text-xl font-semibold text-white mb-4">Adicionar Novo Cliente</h3>
+                                <form id="add-cliente-form" class="space-y-4">
+                                    <input type="text" id="cliente-nome" placeholder="Nome Completo" required class="w-full px-4 py-2 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    <input type="tel" id="cliente-telefone" placeholder="Telefone" required class="w-full px-4 py-2 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    <input type="text" id="cliente-carteira" placeholder="Carteira Hapvida" required class="w-full px-4 py-2 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    <input type="number" step="0.01" id="cliente-taxa" placeholder="Taxa Mensal" required class="w-full px-4 py-2 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                    <button type="submit" class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 rounded-full font-semibold transition">Adicionar Cliente</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-2">
+                            <div class="glassmorphic p-6 rounded-2xl">
+                                <h3 class="text-xl font-semibold text-white mb-4">Lista de Clientes</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead class="text-gray-400 text-sm">
+                                            <tr>
+                                                <th class="p-3">Nome</th>
+                                                <th class="p-3">Telefone</th>
+                                                <th class="p-3">Carteira</th>
+                                                <th class="p-3 text-right">Taxa Mensal</th>
+                                                <th class="p-3 text-center">Acoes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="clientes-table">
+                                            <!-- Rows serão injetadas aqui -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Faturas Page -->
+                <section id="faturas" class="page page-hidden">
+                     <h2 class="text-3xl font-bold text-white mb-8">Gerenciar Faturas</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-1">
+                            <div class="glassmorphic p-6 rounded-2xl">
+                                <h3 class="text-xl font-semibold text-white mb-4">Gerar Nova Fatura</h3>
+                                <form id="add-fatura-form" class="space-y-4">
+                                    <select id="fatura-cliente-select" required class="w-full px-4 py-2 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        <option value="">Selecione um Cliente</option>
+                                    </select>
+                                    <div>
+                                        <label for="fatura-vencimento" class="text-sm text-gray-400">Data de Vencimento</label>
+                                        <input type="date" id="fatura-vencimento" required class="w-full mt-1 px-4 py-2 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500" style="color-scheme: dark;">
+                                    </div>
+                                    <button type="submit" class="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 rounded-full font-semibold transition">Gerar Fatura</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-2">
+                            <div class="glassmorphic p-6 rounded-2xl">
+                                <h3 class="text-xl font-semibold text-white mb-4">Historico de Faturas</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead class="text-gray-400 text-sm">
+                                            <tr>
+                                                <th class="p-3">Cliente</th>
+                                                <th class="p-3 text-right">Valor</th>
+                                                <th class="p-3">Vencimento</th>
+                                                <th class="p-3 text-center">Status</th>
+                                                <th class="p-3 text-center">Acoes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="faturas-table">
+                                            <!-- Rows serão injetadas aqui -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Documentos Page -->
+                <section id="documentos" class="page page-hidden">
+                    <h2 class="text-3xl font-bold text-white mb-8">Gerar Documentos</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-1">
+                            <div class="glassmorphic p-6 rounded-2xl">
+                                <h3 class="text-xl font-semibold text-white mb-4">Gerar Novo Documento</h3>
+                                <div id="gerar-documento-form" class="space-y-4">
+                                    <select id="documento-cliente-select" required class="w-full px-4 py-2 bg-gray-900/50 border border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500">
+                                        <option value="">Selecione um Cliente</option>
+                                    </select>
+                                    <div class="space-y-2">
+                                        <button data-tipo="Recibo de Adesão" class="btn-gerar-doc w-full py-2 px-4 bg-gray-700 hover:bg-gray-600 rounded-full font-semibold transition">Recibo de Adesao</button>
+                                        <button data-tipo="Recibo Mensal" class="btn-gerar-doc w-full py-2 px-4 bg-gray-700 hover:bg-gray-600 rounded-full font-semibold transition">Recibo Mensal</button>
+                                        <button data-tipo="Recibo Anual" class="btn-gerar-doc w-full py-2 px-4 bg-gray-700 hover:bg-gray-600 rounded-full font-semibold transition">Recibo Anual</button>
+                                        <button data-tipo="Declaração de Quitação de Débitos" class="btn-gerar-doc w-full py-2 px-4 bg-gray-700 hover:bg-gray-600 rounded-full font-semibold transition">Declaracao de Quitacao de Debitos</button>
+                                    </div>
+                                    <p id="doc-error" class="text-red-400 text-sm text-center hidden">Selecione um cliente para gerar o documento.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-2">
+                             <div class="glassmorphic p-6 rounded-2xl">
+                                <h3 class="text-xl font-semibold text-white mb-4">Historico de Documentos Gerados</h3>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left">
+                                        <thead class="text-gray-400 text-sm">
+                                            <tr>
+                                                <th class="p-3">Data</th>
+                                                <th class="p-3">Cliente</th>
+                                                <th class="p-3">Tipo</th>
+                                                <th class="p-3 text-center">Acoes</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="documentos-table">
+                                            <!-- Rows serão injetadas aqui -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ===== TOAST NOTIFICATION ===== -->
+    <div id="toast" class="fixed top-8 right-8 flex items-center gap-4 bg-gray-800 text-white p-4 rounded-lg shadow-lg border border-gray-700 transform translate-x-[150%] transition-transform duration-500">
+        <i id="toast-icon" class="fa-solid"></i>
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- ===== CONFIRMATION MODAL ===== -->
+    <div id="confirmation-modal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 hidden">
+        <div class="glassmorphic rounded-2xl p-8 max-w-sm w-full text-center fade-in">
+            <i class="fa-solid fa-triangle-exclamation text-yellow-400 text-4xl mb-4"></i>
+            <h3 id="modal-title" class="text-2xl font-bold text-white">Confirmar Acao</h3>
+            <p id="modal-message" class="text-gray-300 my-4">Voce tem certeza que deseja realizar esta acao? Ela nao pode ser desfeita.</p>
+            <div class="flex justify-center gap-4 mt-6">
+                <button id="modal-cancel-btn" class="px-6 py-2 bg-gray-600 hover:bg-gray-700 rounded-full font-semibold transition">Cancelar</button>
+                <button id="modal-confirm-btn" class="px-6 py-2 bg-red-600 hover:bg-red-700 rounded-full font-semibold transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ===== PDF TEMPLATE (HIDDEN) ===== -->
+    <div id="pdf-template">
+        <h1 id="pdf-titulo"></h1>
+        <p id="pdf-corpo"></p>
+        <div class="assinatura-section">
+            <p style="margin-bottom: 0;">________________________________________</p>
+            <p style="margin-bottom: 0;">Assinatura Digital</p>
+            <br>
+            <p style="margin-bottom: 0;"><strong>Consultoria Soluções em Saúde</strong></p>
+            <p>CNPJ: 59.681.361/0001-47</p>
+            <p class="emissao-info" id="pdf-emissao"></p>
+        </div>
+        <div class="pdf-footer">
+             © 2025 Consultoria Solucoes em Saude.
+        </div>
+    </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // ===== STATE MANAGEMENT =====
+    // Simulando um banco de dados local que seria substituído por chamadas de API
+    let state = {
+        clientes: [],
+        faturas: [],
+        documentos: [],
+    };
+    
+    // ===== ELEMENT SELECTORS =====
+    const loginScreen = document.getElementById('login-screen');
+    const mainApp = document.getElementById('main-app');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const logoutButton = document.getElementById('logout-button');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const pages = document.querySelectorAll('.page');
+    const mainContent = document.getElementById('main-content');
+
+    // Chart.js
+    let faturasChartInstance = null;
+    
+    // ===== MOCK API & DATA PERSISTENCE =====
+    // Em um app real, o "userId" viria do token de autenticação
+    const getStorageKey = () => `saude_consultoria_data_${sessionStorage.getItem('user_id')}`;
+
+    const loadStateFromStorage = () => {
+        const data = localStorage.getItem(getStorageKey());
+        if (data) {
+            state = JSON.parse(data);
+        } else {
+            // Helper para formatar data como YYYY-MM-DD
+            const toYyyyMmDd = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+
+            // Gera datas dinâmicas para os dados de exemplo
+            const today = new Date();
+            const pastDate = new Date();
+            pastDate.setDate(today.getDate() - 15);
+
+            const futureDate1 = new Date();
+            futureDate1.setDate(today.getDate() + 7);
+
+            const futureDate2 = new Date();
+            futureDate2.setDate(today.getDate() + 25);
+
+            // Inicializa com dados de exemplo se não houver nada salvo
+            state = {
+                clientes: [
+                    { id: 1, nome: 'Ana Silva', telefone: '11987654321', carteira: '123456789', taxa: 150.00 },
+                    { id: 2, nome: 'Bruno Costa', telefone: '21912345678', carteira: '987654321', taxa: 220.50 }
+                ],
+                faturas: [
+                     { id: 1, clienteId: 1, valor: 150.00, vencimento: toYyyyMmDd(pastDate), status: 'paga' },
+                     { id: 2, clienteId: 2, valor: 220.50, vencimento: toYyyyMmDd(futureDate1), status: 'pendente' },
+                     { id: 3, clienteId: 1, valor: 150.00, vencimento: toYyyyMmDd(futureDate2), status: 'pendente' },
+                ],
+                documentos: []
+            };
+        }
+    };
+
+    const saveStateToStorage = () => {
+        localStorage.setItem(getStorageKey(), JSON.stringify(state));
+    };
+
+    // ===== AUTHENTICATION =====
+    const handleLogin = (e) => {
+        e.preventDefault();
+        const matricula = document.getElementById('matricula').value;
+        const senha = document.getElementById('senha').value;
+        
+        // Simulação da lógica de backend
+        const isStandardLogin = matricula === 'admin' && senha === 'admin';
+        const isRecoveryLogin = senha === '001';
+
+        if (isStandardLogin || isRecoveryLogin) {
+            // Simulação de criação de token e sessão
+            sessionStorage.setItem('authToken', 'mock_token_12345');
+            sessionStorage.setItem('user_id', matricula); // Usando matrícula como ID de usuário
+            
+            loginScreen.style.display = 'none';
+            mainApp.classList.remove('hidden');
+            mainApp.classList.add('fade-in');
+
+            initializeApp();
+        } else {
+            loginError.classList.remove('hidden');
+        }
+    };
+
+    const handleLogout = () => {
+        sessionStorage.removeItem('authToken');
+        sessionStorage.removeItem('user_id');
+        location.reload();
+    };
+
+    const checkAuth = () => {
+        if (!sessionStorage.getItem('authToken')) {
+            loginScreen.style.display = 'flex';
+            mainApp.classList.add('hidden');
+        } else {
+            loginScreen.style.display = 'none';
+            mainApp.classList.remove('hidden');
+            initializeApp();
+        }
+    };
+
+    // ===== INITIALIZATION =====
+    const initializeApp = () => {
+        loadStateFromStorage();
+        navigateTo('dashboard');
+        renderAll();
+    };
+    
+    // ===== RENDERING FUNCTIONS =====
+    const renderAll = () => {
+        renderDashboard();
+        renderClientesTable();
+        renderFaturasTable();
+        renderDocumentosTable();
+        populateSelects();
+    };
+    
+    const formatCurrency = (value) => {
+        return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+
+    const formatDate = (dateString) => {
+        const [year, month, day] = dateString.split('-');
+        return `${day}/${month}/${year}`;
+    };
+
+    const renderDashboard = () => {
+        const totalPagas = state.faturas.filter(f => f.status === 'paga').reduce((acc, f) => acc + f.valor, 0);
+        const totalPendentes = state.faturas.filter(f => f.status === 'pendente').reduce((acc, f) => acc + f.valor, 0);
+        
+        document.getElementById('total-pagas').textContent = formatCurrency(totalPagas);
+        document.getElementById('total-pendentes').textContent = formatCurrency(totalPendentes);
+        document.getElementById('receita-total').textContent = formatCurrency(totalPagas + totalPendentes);
+
+        renderFaturasChart(totalPagas, totalPendentes);
+        renderProximosVencimentos();
+    };
+
+    const renderFaturasChart = (pagas, pendentes) => {
+        const ctx = document.getElementById('faturasChart').getContext('2d');
+        if (faturasChartInstance) {
+            faturasChartInstance.destroy();
+        }
+        
+        if (pagas === 0 && pendentes === 0) {
+            ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            ctx.fillStyle = '#6b7280';
+            ctx.textAlign = 'center';
+            ctx.fillText('Sem dados para exibir', ctx.canvas.width / 2, ctx.canvas.height / 2);
+            return;
+        }
+
+        faturasChartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pagas', 'Pendentes'],
+                datasets: [{
+                    data: [pagas, pendentes],
+                    backgroundColor: ['#22c55e', '#facc15'],
+                    borderColor: '#111111',
+                    borderWidth: 4,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#d1d5db',
+                            font: {
+                                family: 'Inter',
+                                size: 14,
+                            },
+                        }
+                    }
+                }
+            }
+        });
+    };
+    
+    const renderProximosVencimentos = () => {
+        const tableBody = document.getElementById('proximos-vencimentos-table');
+        const proximas = state.faturas
+            .filter(f => f.status === 'pendente')
+            .sort((a, b) => new Date(a.vencimento) - new Date(b.vencimento))
+            .slice(0, 5);
+
+        tableBody.innerHTML = '';
+        if (proximas.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-400">Nenhum vencimento proximo.</td></tr>`;
+            return;
+        }
+        proximas.forEach(fatura => {
+            const cliente = state.clientes.find(c => c.id === fatura.clienteId);
+            const row = `
+                <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                    <td class="p-3">${cliente?.nome || 'Cliente nao encontrado'}</td>
+                    <td class="p-3">${formatCurrency(fatura.valor)}</td>
+                    <td class="p-3">${formatDate(fatura.vencimento)}</td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    };
+
+    const renderClientesTable = () => {
+        const tableBody = document.getElementById('clientes-table');
+        tableBody.innerHTML = '';
+        if (state.clientes.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">Nenhum cliente cadastrado.</td></tr>`;
+            return;
+        }
+        state.clientes.forEach(cliente => {
+            const row = `
+                <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                    <td class="p-3">${cliente.nome}</td>
+                    <td class="p-3">${cliente.telefone}</td>
+                    <td class="p-3">${cliente.carteira}</td>
+                    <td class="p-3 text-right">${formatCurrency(cliente.taxa)}</td>
+                    <td class="p-3 text-center">
+                        <button class="text-red-400 hover:text-red-300 delete-cliente" data-id="${cliente.id}"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    };
+    
+    const renderFaturasTable = () => {
+        const tableBody = document.getElementById('faturas-table');
+        tableBody.innerHTML = '';
+        if (state.faturas.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">Nenhuma fatura gerada.</td></tr>`;
+            return;
+        }
+        state.faturas
+            .sort((a, b) => new Date(b.vencimento) - new Date(a.vencimento))
+            .forEach(fatura => {
+            const cliente = state.clientes.find(c => c.id === fatura.clienteId);
+            const statusClass = fatura.status === 'paga' ? 'bg-green-500/30 text-green-300' : 'bg-yellow-500/30 text-yellow-300';
+            const row = `
+                <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                    <td class="p-3">${cliente?.nome || 'Cliente nao encontrado'}</td>
+                    <td class="p-3 text-right">${formatCurrency(fatura.valor)}</td>
+                    <td class="p-3">${formatDate(fatura.vencimento)}</td>
+                    <td class="p-3 text-center">
+                        <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusClass}">${fatura.status}</span>
+                    </td>
+                    <td class="p-3 text-center space-x-4">
+                        ${fatura.status === 'pendente' ? `<button class="text-green-400 hover:text-green-300 mark-paga" data-id="${fatura.id}" title="Marcar como Paga"><i class="fa-solid fa-check-circle"></i></button>` : ''}
+                        <button class="text-red-400 hover:text-red-300 delete-fatura" data-id="${fatura.id}" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    };
+
+    const renderDocumentosTable = () => {
+        const tableBody = document.getElementById('documentos-table');
+        tableBody.innerHTML = '';
+        if (state.documentos.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-400">Nenhum documento gerado.</td></tr>`;
+            return;
+        }
+        state.documentos.forEach(doc => {
+            const cliente = state.clientes.find(c => c.id === doc.clienteId);
+            const row = `
+                 <tr class="border-b border-gray-800 hover:bg-gray-800/50">
+                    <td class="p-3">${new Date(doc.data).toLocaleDateString('pt-BR')}</td>
+                    <td class="p-3">${cliente?.nome || 'Cliente não encontrado'}</td>
+                    <td class="p-3">${doc.tipo}</td>
+                    <td class="p-3 text-center">
+                        <button class="text-blue-400 hover:text-blue-300 download-doc" data-id="${doc.id}" title="Baixar Novamente"><i class="fa-solid fa-download"></i></button>
+                    </td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    };
+    
+    const populateSelects = () => {
+        const clienteSelects = [document.getElementById('fatura-cliente-select'), document.getElementById('documento-cliente-select')];
+        clienteSelects.forEach(select => {
+            select.innerHTML = '<option value="">Selecione um Cliente</option>';
+            state.clientes.forEach(cliente => {
+                const option = document.createElement('option');
+                option.value = cliente.id;
+                option.textContent = cliente.nome;
+                select.appendChild(option);
+            });
+        });
+    };
+    
+    // ===== UI & NAVIGATION =====
+    const navigateTo = (pageId) => {
+        mainContent.scrollTop = 0;
+        pages.forEach(page => {
+            if (page.id === pageId) {
+                page.classList.remove('page-hidden');
+            } else {
+                page.classList.add('page-hidden');
+            }
+        });
+        navLinks.forEach(link => {
+            if (link.getAttribute('href') === `#${pageId}`) {
+                link.classList.add('active', 'bg-gray-700/50', 'text-white');
+            } else {
+                link.classList.remove('active', 'bg-gray-700/50', 'text-white');
+            }
+        });
+        if(pageId === 'dashboard') renderDashboard();
+    };
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const pageId = link.getAttribute('href').substring(1);
+            navigateTo(pageId);
+        });
+    });
+
+    // ===== TOAST & MODAL =====
+    const showToast = (message, type = 'success') => {
+        const toast = document.getElementById('toast');
+        const icon = document.getElementById('toast-icon');
+        const messageEl = document.getElementById('toast-message');
+
+        messageEl.textContent = message;
+        icon.className = ''; // Clear classes
+        
+        const icons = {
+            success: 'fa-solid fa-check-circle text-green-400',
+            error: 'fa-solid fa-times-circle text-red-400',
+            info: 'fa-solid fa-info-circle text-blue-400'
+        };
+        icon.classList.add(...icons[type].split(' '));
+        
+        toast.classList.remove('translate-x-[150%]');
+        setTimeout(() => {
+            toast.classList.add('translate-x-[150%]');
+        }, 3000);
+    };
+
+    const showConfirmationModal = (title, message, onConfirm) => {
+        const modal = document.getElementById('confirmation-modal');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        modal.classList.remove('hidden');
+
+        const confirmBtn = document.getElementById('modal-confirm-btn');
+        const cancelBtn = document.getElementById('modal-cancel-btn');
+
+        const confirmHandler = () => {
+            onConfirm();
+            hideModal();
+            confirmBtn.removeEventListener('click', confirmHandler);
+        };
+        
+        const cancelHandler = () => {
+            hideModal();
+            cancelBtn.removeEventListener('click', cancelHandler);
+        };
+
+        const hideModal = () => modal.classList.add('hidden');
+
+        confirmBtn.addEventListener('click', confirmHandler, { once: true });
+        cancelBtn.addEventListener('click', cancelHandler, { once: true });
+    };
+
+    // ===== CRUD OPERATIONS =====
+    // Clientes
+    document.getElementById('add-cliente-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newCliente = {
+            id: Date.now(),
+            nome: document.getElementById('cliente-nome').value,
+            telefone: document.getElementById('cliente-telefone').value,
+            carteira: document.getElementById('cliente-carteira').value,
+            taxa: parseFloat(document.getElementById('cliente-taxa').value)
+        };
+        state.clientes.push(newCliente);
+        saveStateToStorage();
+        renderAll();
+        e.target.reset();
+        showToast('Cliente adicionado com sucesso!');
+    });
+
+    document.getElementById('clientes-table').addEventListener('click', (e) => {
+        if (e.target.closest('.delete-cliente')) {
+            const id = parseInt(e.target.closest('.delete-cliente').dataset.id);
+            const clienteHasFaturas = state.faturas.some(f => f.clienteId === id);
+            
+            if (clienteHasFaturas) {
+                 showToast('Nao e possivel excluir clientes com faturas vinculadas.', 'error');
+                 return;
+            }
+
+            showConfirmationModal('Excluir Cliente', 'Tem certeza que deseja excluir este cliente?', () => {
+                state.clientes = state.clientes.filter(c => c.id !== id);
+                saveStateToStorage();
+                renderAll();
+                showToast('Cliente excluido com sucesso.');
+            });
+        }
+    });
+    
+    // Faturas
+    document.getElementById('add-fatura-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const clienteId = parseInt(document.getElementById('fatura-cliente-select').value);
+        const vencimento = document.getElementById('fatura-vencimento').value;
+
+        if (!clienteId || !vencimento) {
+            showToast('Por favor, preencha todos os campos.', 'error');
+            return;
+        }
+
+        const cliente = state.clientes.find(c => c.id === clienteId);
+        const newFatura = {
+            id: Date.now(),
+            clienteId: cliente.id,
+            valor: cliente.taxa,
+            vencimento,
+            status: 'pendente'
+        };
+        state.faturas.push(newFatura);
+        saveStateToStorage();
+        renderAll();
+        e.target.reset();
+        showToast('Fatura gerada com sucesso!');
+    });
+    
+    document.getElementById('faturas-table').addEventListener('click', (e) => {
+        const target = e.target.closest('button');
+        if (!target) return;
+
+        const id = parseInt(target.dataset.id);
+
+        if (target.classList.contains('delete-fatura')) {
+            showConfirmationModal('Excluir Fatura', 'Tem certeza que deseja excluir esta fatura?', () => {
+                state.faturas = state.faturas.filter(f => f.id !== id);
+                saveStateToStorage();
+                renderAll();
+                showToast('Fatura excluida com sucesso.');
+            });
+        } else if (target.classList.contains('mark-paga')) {
+            const fatura = state.faturas.find(f => f.id === id);
+            if (fatura) {
+                fatura.status = 'paga';
+                saveStateToStorage();
+                renderAll();
+                showToast('Fatura marcada como paga.');
+            }
+        }
+    });
+    
+    // ===== DOCUMENT GENERATION =====
+    
+    function numeroParaExtenso(numero) {
+        if (numero === 0) return "zero";
+        const valor = parseFloat(numero).toFixed(2).split('.');
+        const reais = parseInt(valor[0]);
+        const centavos = parseInt(valor[1]);
+
+        const unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+        const dezenas = ["", "dez", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+        const dezenasEspeciais = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+        const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+        function converter(n) {
+            if (n < 10) return unidades[n];
+            if (n < 20) return dezenasEspeciais[n - 10];
+            if (n < 100) return dezenas[Math.floor(n / 10)] + (n % 10 !== 0 ? " e " + unidades[n % 10] : "");
+            if (n < 1000) {
+                if (n === 100) return "cem";
+                return centenas[Math.floor(n / 100)] + (n % 100 !== 0 ? " e " + converter(n % 100) : "");
+            }
+             if (n < 1000000) {
+                const mil = Math.floor(n / 1000);
+                const resto = n % 1000;
+                let str = mil === 1 ? "mil" : converter(mil) + " mil";
+                if (resto > 0 && resto < 100) str += " e " + converter(resto);
+                else if (resto >= 100) str += ", " + converter(resto);
+                return str;
+            }
+            return "";
+        }
+
+        let extenso = converter(reais);
+        extenso += reais === 1 ? " real" : " reais";
+        if (centavos > 0) {
+            extenso += " e " + converter(centavos);
+            extenso += centavos === 1 ? " centavo" : " centavos";
+        }
+        return extenso.trim();
+    }
+    
+    const getDocumentTemplates = (tipo, cliente, valor) => {
+        const data = new Date();
+        const dia = data.getDate();
+        const ano = data.getFullYear();
+        const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        const mes = meses[data.getMonth()];
+        const valorExtenso = numeroParaExtenso(valor);
+
+        const infoComum = `Eu, Consultoria Soluções em Saúde, inscrita no CNPJ sob nº 59.681.361/0001-47, na qualidade de responsável pela prestação de serviços de consultoria e acompanhamento em saúde, declaro, para os devidos fins legais e jurídicos, que recebi de ${cliente.nome}, portador(a) da carteira Hapvida nº ${cliente.carteira}, a quantia de R$ ${valor.toFixed(2)} (${valorExtenso}), referente ao pagamento de`;
+
+        const templates = {
+            "Recibo de Adesão": {
+                titulo: "Recibo de Adesão",
+                corpo: `${infoComum} taxa de adesão aos serviços de consultoria. O presente recibo serve como comprovante de adesão e primeiro pagamento, não subsistindo quaisquer débitos relativos a este ato.`
+            },
+            "Recibo Mensal": {
+                titulo: "Recibo Mensal",
+                corpo: `${infoComum} serviços de consultoria no mês de ${mes} de ${ano}. O presente recibo serve como comprovante de pagamento mensal, não subsistindo quaisquer débitos relativos ao período informado.`
+            },
+            "Recibo Anual": {
+                titulo: "Recibo Anual",
+                corpo: `${infoComum} serviços de consultoria para o ano de ${ano}. O presente recibo serve como comprovante de pagamento anual, quitando todos os débitos do referido ano.`
+            },
+            "Declaração de Quitação de Débitos": {
+                titulo: "Declaração de Quitação de Débitos",
+                corpo: `Declaramos, para os devidos fins, que o(a) Sr(a). ${cliente.nome}, portador(a) da carteira Hapvida nº ${cliente.carteira}, encontra-se em situação de adimplência total com a Consultoria Soluções em Saúde, CNPJ 59.681.361/0001-47, não havendo débitos pendentes até a presente data. Esta declaração é válida para comprovação de quitação de quaisquer obrigações financeiras junto a esta consultoria.`
+            }
+        };
+        
+        return templates[tipo] || null;
+    };
+    
+    const generateAndDownloadPDF = async (clienteId, tipoDocumento, docData = null) => {
+        const cliente = state.clientes.find(c => c.id === clienteId);
+        if (!cliente) {
+            showToast('Cliente nao encontrado.', 'error');
+            return;
+        }
+        
+        // Define o valor com base no tipo de documento
+        const valor = tipoDocumento === "Recibo Anual" ? cliente.taxa * 12 : cliente.taxa;
+        
+        const template = getDocumentTemplates(tipoDocumento, cliente, valor);
+        if(!template) {
+             showToast('Tipo de documento invalido.', 'error');
+             return;
+        }
+
+        // Popular o template HTML oculto
+        const data = new Date(docData ? docData.data : Date.now());
+        const dia = data.getDate();
+        const ano = data.getFullYear();
+        const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        const mes = meses[data.getMonth()];
+        
+        document.getElementById('pdf-titulo').textContent = template.titulo;
+        document.getElementById('pdf-corpo').textContent = template.corpo;
+        document.getElementById('pdf-emissao').textContent = `Documento gerado eletronicamente pela Consultoria Soluções em Saúde, na cidade de Natal/RN, em ${dia} de ${mes} de ${ano}, com validade plena e efeitos legais, não sendo necessária a assinatura física para sua comprovação.`;
+
+        // Gerar PDF
+        const pdfTemplateEl = document.getElementById('pdf-template');
+        showToast('Gerando documento, aguarde...', 'info');
+
+        try {
+            const canvas = await html2canvas(pdfTemplateEl, { scale: 3 });
+            const imgData = canvas.toDataURL('image/png');
+            
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
+            pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+            
+            const fileName = `${tipoDocumento.replace(/ /g, '_')}_${cliente.nome.split(' ')[0]}_${ano}.pdf`;
+            pdf.save(fileName);
+            showToast('Documento gerado com sucesso!');
+
+            // Salvar no histórico apenas se for uma nova geração
+            if (!docData) {
+                const newDoc = {
+                    id: Date.now(),
+                    data: new Date().toISOString(),
+                    clienteId: cliente.id,
+                    tipo: tipoDocumento
+                };
+                state.documentos.push(newDoc);
+                saveStateToStorage();
+                renderDocumentosTable();
+            }
+        } catch (error) {
+            console.error("Erro ao gerar PDF:", error);
+            showToast('Ocorreu um erro ao gerar o documento.', 'error');
+        }
+    };
+    
+    document.querySelectorAll('.btn-gerar-doc').forEach(button => {
+        button.addEventListener('click', () => {
+            const clienteId = parseInt(document.getElementById('documento-cliente-select').value);
+            const docError = document.getElementById('doc-error');
+
+            if (!clienteId) {
+                docError.classList.remove('hidden');
+                return;
+            }
+            docError.classList.add('hidden');
+            const tipo = button.dataset.tipo;
+            generateAndDownloadPDF(clienteId, tipo);
+        });
+    });
+
+    document.getElementById('documentos-table').addEventListener('click', (e) => {
+        const button = e.target.closest('.download-doc');
+        if(button) {
+            const docId = parseInt(button.dataset.id);
+            const doc = state.documentos.find(d => d.id === docId);
+            if(doc) {
+                generateAndDownloadPDF(doc.clienteId, doc.tipo, doc);
+            }
+        }
+    });
+
+    // ===== EVENT LISTENERS =====
+    loginForm.addEventListener('submit', handleLogin);
+    logoutButton.addEventListener('click', handleLogout);
+
+    // Initial check
+    checkAuth();
+});
+</script>
+</body>
+</html>
